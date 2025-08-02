@@ -12,8 +12,8 @@ class SuperAdminSeeder extends Seeder
     {
         User::create([
             'name' => 'Super Admin',
-            'email' => 'superadmin@p3ikm.com',
-            'password' => Hash::make('password123'), // Ganti dengan password yang aman
+            'email' => 'rafligobel@p3ikm.com',
+            'password' => Hash::make('password'), // Ganti dengan password yang aman
             'role' => 'superadmin',
             'email_verified_at' => now(),
         ]);

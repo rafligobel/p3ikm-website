@@ -1,62 +1,63 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\ArticleController;
-use App\Http\Controllers\PublicController;
+use App\Http\Controllers\Admin\SettingController; // Tambahkan ini
 use App\Http\Controllers\SuperAdmin\UserManagementController;
 
+/*
+|--------------------------------------------------------------------------
+| Rute Website P3IKM
+|--------------------------------------------------------------------------
+*/
+
+// == BAGIAN PUBLIK ==
+// Rute untuk landing page utama yang bisa diakses semua orang.
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Rute untuk menampilkan detail artikel (ketika tombol "Baca Selengkapnya" diklik)
+// Kita akan buat controller baru yang lebih simpel untuk ini jika diperlukan.
+// Untuk sekarang kita bisa arahkan ke ArticleController.
+Route::get('/berita/{article:slug}', [ArticleController::class, 'showPublic'])->name('public.articles.show');
 
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// == BAGIAN OTENTIKASI ==
+// Termasuk rute login, logout, register, dll.
+require __DIR__ . '/auth.php';
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
 
+// == BAGIAN PENGGUNA TERDAFTAR ==
+// Rute untuk halaman profil pengguna yang sudah login.
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+
+// == BAGIAN ADMIN ==
+// Semua rute di sini hanya bisa diakses oleh pengguna dengan role 'admin' atau 'superadmin'.
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    
+    // Dashboard Admin, arahkan langsung ke daftar artikel.
+    Route::get('/dashboard', [ArticleController::class, 'index'])->name('dashboard');
+
+    // Rute untuk mengelola Artikel (Berita).
+    Route::resource('articles', ArticleController::class);
+
+    // Rute untuk mengelola Pengaturan Website (seperti "Tentang Kami").
+    Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+});
 
 
-Route::get('/', [PublicController::class, 'index'])->name('home');
-Route::get('/berita', [PublicController::class, 'articles'])->name('public.articles.index');
-Route::get('/berita/{article:slug}', [PublicController::class, 'showArticle'])->name('public.articles.show');
+// == BAGIAN SUPER ADMIN ==
+// Rute ini hanya bisa diakses oleh pengguna dengan role 'superadmin'.
+Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    
+    // Rute untuk mengelola Pengguna (Admin).
+    Route::resource('users', UserManagementController::class);
 
-
-
-
-// Rute untuk Halaman Admin yang bisa diakses oleh 'admin' dan 'superadmin'
-Route::middleware(['auth', 'verified', \App\Http\Middleware\AdminMiddleware::class])
-    ->prefix('admin') // Kita tambahkan prefix 'admin'
-    ->name('admin.') // dan name 'admin.'
-    ->group(function () {
-
-        Route::get('/dashboard', function () {
-            return view('admin.dashboard');
-        })->name('dashboard');
-
-        // Rute Resource untuk Berita/Artikel
-        Route::resource('articles', ArticleController::class);
-
-        // Nanti kita akan tambahkan rute manajemen konten di sini
-        // Contoh:
-        // Route::get('/admin/berita', [BeritaController::class, 'index'])->name('admin.berita.index');
-    });
-
-
-// Rute Khusus untuk Super Admin
-Route::middleware(['auth', 'verified', \App\Http\Middleware\SuperAdminMiddleware::class])
-    ->prefix('superadmin')
-    ->name('superadmin.')
-    ->group(function () {
-
-        // Rute resource untuk manajemen user/admin
-        Route::resource('users', UserManagementController::class);
-    });
+});
